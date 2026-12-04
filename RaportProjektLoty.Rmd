@@ -29,27 +29,47 @@ if (requireNamespace("thematic"))
 ```{r}
 #biblioteki
 #naniar
-if(!require("R.utilis")) install.packages("R.utilis") #do gunzip
-library(R.utils)
-install.packages("dplyr")
+if (!requireNamespace("dplyr", quietly = TRUE)) {
+  install.packages("dplyr")}
 library(dplyr)
-install.packages("hms")
+
+if (!requireNamespace("R.utilis", quietly = TRUE)) {
+  install.packages("R.utilis")}
+library(R.utils)
+
+if (!requireNamespace("hms", quietly = TRUE)) {
+  install.packages("hms")}
 library(hms)
+
+if (!requireNamespace("naniar", quietly = TRUE)) {
+  install.packages("naniar")}
 library(naniar)
-install.packages('ggmice')
+
+if (!requireNamespace("ggmice", quietly = TRUE)) {
+  install.packages("ggmice")}
 library(ggmice)
-install.packages("glmnet")
+
+if (!requireNamespace("glmnet", quietly = TRUE)) {
+  install.packages("glmnet")}
 library(glmnet)
-install.packages("mitml")
+
+if (!requireNamespace("mitml", quietly = TRUE)) {
+  install.packages("mitml")}
 library(mitml)
+
+if (!requireNamespace("ggplot2", quietly = TRUE)) {
+  install.packages("ggplot2")}
 library(ggplot2)
+
+if (!requireNamespace("readr", quietly = TRUE)) {
+  install.packages("readr")}
+library(readr)
 ```
 
 
 ```{r}
 #rozpakuj plik gz
 #gunzip("LOTY2025.tsv.gz", remove=FALSE)
-library(readr)
 LOTY2025 <- read_delim("LOTY2025.csv", delim = "\t", 
     escape_double = FALSE, trim_ws = TRUE)
 
