@@ -1,0 +1,85 @@
+---
+title: "Legacy theming with bslib and thematic"
+output: 
+  html_document:
+    code_folding: show
+    theme:
+      bg: "#202123"
+      fg: "#B8BCC2"
+      primary: "#EA80FC"
+      base_font:
+        google: Prompt
+      heading_font:
+        google: Proza Libre
+      version: 3
+---
+
+```{r setup, include=FALSE}
+if (requireNamespace("thematic")) 
+  thematic::thematic_rmd(font = "auto")
+```
+
+# 1. Wprowadzenie
+
+#1.1. Cel analizy
+
+#2. Dane
+##2.1. Braki danych
+
+```{r}
+#biblioteki
+#naniar
+if(!require("R.utilis")) install.packages("R.utilis") #do gunzip
+library(R.utils)
+install.packages("dplyr")
+library(dplyr)
+install.packages("hms")
+library(hms)
+library(naniar)
+install.packages('ggmice')
+library(ggmice)
+install.packages("glmnet")
+library(glmnet)
+install.packages("mitml")
+library(mitml)
+library(ggplot2)
+```
+
+
+```{r}
+#rozpakuj plik gz
+#gunzip("LOTY2025.tsv.gz", remove=FALSE)
+library(readr)
+LOTY2025 <- read_delim("LOTY2025.csv", delim = "\t", 
+    escape_double = FALSE, trim_ws = TRUE)
+
+```
+```{r}
+#zmiana kolumn z numerycznych na czasowe
+kolumny_czas <- c("CRS_DEP_TIME", "DEP_TIME", "CRS_ARR_TIME", "ARR_TIME")
+LOTY2025 <- LOTY2025 %>%
+  mutate(across(all_of(kolumny_czas), ~ {
+    x <- if_else(.x == 2400, 0L, as.integer(.x))
+                hms::hms(hours = x %/% 100, minutes = x %% 100)
+  }))
+```
+
+
+```{r}
+LOTY2025 %>% 
+  select(13:25) %>%
+           vis_miss(warn_large_data = FALSE)
+gg_miss_upset(LOTY2025)
+
+gg_miss_fct(LOTY2025,fct=DISTANCE)
+
+sum(LOTY2025$CANCELLED==1)
+LOTY2025$FL_DATE <- as.Date(LOTY2025$FL_DATE, format="%Y-%m-%d")
+```
+```{r}
+plot_pattern(LOTY2025)
+```
+```{r}
+ggmice(LOTY2025, aes(x = DISTANCE, y = ARR_DELAY, color = DISTANCE)) + geom_point() + labs(title = " Dystans a opóźnienie przylotu")
+
+```
