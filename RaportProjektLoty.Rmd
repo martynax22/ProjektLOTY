@@ -64,6 +64,22 @@ library(ggplot2)
 if (!requireNamespace("readr", quietly = TRUE)) {
   install.packages("readr")}
 library(readr)
+
+if (!requireNamespace("validate", quietly = TRUE)) {
+  install.packages("validate")}
+library(validate)
+
+if (!requireNamespace("validatetools", quietly = TRUE)) {
+  install.packages("validatetools")}
+library(validatetools)
+
+if (!requireNamespace("dcmodify", quietly = TRUE)) {
+  install.packages("dcmodify")}
+library(dcmodify)
+
+if (!requireNamespace("errorlocate", quietly = TRUE)) {
+  install.packages("errorlocate")}
+library(errorlocate)
 ```
 
 
@@ -102,4 +118,15 @@ plot_pattern(LOTY2025)
 ```{r}
 ggmice(LOTY2025, aes(x = DISTANCE, y = ARR_DELAY, color = DISTANCE)) + geom_point() + labs(title = " Dystans a opóźnienie przylotu")
 
+
+```
+```{R}
+LOTY2025$lot_id <-sprintf("%05d", 1:nrow(LOTY2025))
+reguly <- validator(DISTANCE >= 0, 
+          AIR_TIME >= 0,
+          CANCELLED %in% c(0, 1))
+#confront
+cf<- confront(LOTY2025, reguly, key="lot_id")
+summary(cf)
+plot(cf)
 ```
