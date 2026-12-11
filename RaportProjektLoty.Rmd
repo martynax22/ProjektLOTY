@@ -12,11 +12,13 @@ output:
       heading_font:
         google: Proza Libre
       version: 3
+      install.packeges
 ---
 
 ```{r setup, include=FALSE}
 if (requireNamespace("thematic")) 
   thematic::thematic_rmd(font = "auto")
+
 ```
 
 # 1. Wprowadzenie
@@ -35,6 +37,7 @@ install.packages("dplyr")
 library(dplyr)
 install.packages("hms")
 library(hms)
+install.packages("naniar")
 library(naniar)
 install.packages('ggmice')
 library(ggmice)
@@ -43,6 +46,8 @@ library(glmnet)
 install.packages("mitml")
 library(mitml)
 library(ggplot2)
+install.packages("R.utils")
+library(R.utils)
 ```
 
 
