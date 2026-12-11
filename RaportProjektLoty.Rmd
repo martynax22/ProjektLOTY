@@ -31,30 +31,72 @@ if (requireNamespace("thematic"))
 ```{r}
 #biblioteki
 #naniar
-if(!require("R.utilis")) install.packages("R.utilis") #do gunzip
-library(R.utils)
-install.packages("dplyr")
+if (!requireNamespace("dplyr", quietly = TRUE)) {
+  install.packages("dplyr")}
 library(dplyr)
-install.packages("hms")
+
+if (!requireNamespace("R.utilis", quietly = TRUE)) {
+  install.packages("R.utilis")}
+library(R.utils)
+
+if (!requireNamespace("hms", quietly = TRUE)) {
+  install.packages("hms")}
 library(hms)
+<<<<<<< HEAD
 install.packages("naniar")
+=======
+
+if (!requireNamespace("naniar", quietly = TRUE)) {
+  install.packages("naniar")}
+>>>>>>> b77b024a7eaeb81a6b5b09b06f6bf2e718ae252d
 library(naniar)
-install.packages('ggmice')
+
+if (!requireNamespace("ggmice", quietly = TRUE)) {
+  install.packages("ggmice")}
 library(ggmice)
-install.packages("glmnet")
+
+if (!requireNamespace("glmnet", quietly = TRUE)) {
+  install.packages("glmnet")}
 library(glmnet)
-install.packages("mitml")
+
+if (!requireNamespace("mitml", quietly = TRUE)) {
+  install.packages("mitml")}
 library(mitml)
+
+if (!requireNamespace("ggplot2", quietly = TRUE)) {
+  install.packages("ggplot2")}
 library(ggplot2)
+<<<<<<< HEAD
 install.packages("R.utils")
 library(R.utils)
+=======
+
+if (!requireNamespace("readr", quietly = TRUE)) {
+  install.packages("readr")}
+library(readr)
+
+if (!requireNamespace("validate", quietly = TRUE)) {
+  install.packages("validate")}
+library(validate)
+
+if (!requireNamespace("validatetools", quietly = TRUE)) {
+  install.packages("validatetools")}
+library(validatetools)
+
+if (!requireNamespace("dcmodify", quietly = TRUE)) {
+  install.packages("dcmodify")}
+library(dcmodify)
+
+if (!requireNamespace("errorlocate", quietly = TRUE)) {
+  install.packages("errorlocate")}
+library(errorlocate)
+>>>>>>> b77b024a7eaeb81a6b5b09b06f6bf2e718ae252d
 ```
 
 
 ```{r}
 #rozpakuj plik gz
 #gunzip("LOTY2025.tsv.gz", remove=FALSE)
-library(readr)
 LOTY2025 <- read_delim("LOTY2025.csv", delim = "\t", 
     escape_double = FALSE, trim_ws = TRUE)
 
@@ -87,4 +129,15 @@ plot_pattern(LOTY2025)
 ```{r}
 ggmice(LOTY2025, aes(x = DISTANCE, y = ARR_DELAY, color = DISTANCE)) + geom_point() + labs(title = " Dystans a opóźnienie przylotu")
 
+
+```
+```{R}
+LOTY2025$lot_id <-sprintf("%05d", 1:nrow(LOTY2025))
+reguly <- validator(DISTANCE >= 0, 
+          AIR_TIME >= 0,
+          CANCELLED %in% c(0, 1))
+#confront
+cf<- confront(LOTY2025, reguly, key="lot_id")
+summary(cf)
+plot(cf)
 ```
