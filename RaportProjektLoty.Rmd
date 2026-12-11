@@ -12,13 +12,11 @@ output:
       heading_font:
         google: Proza Libre
       version: 3
-      install.packeges
 ---
 
 ```{r setup, include=FALSE}
 if (requireNamespace("thematic")) 
   thematic::thematic_rmd(font = "auto")
-
 ```
 
 # 1. Wprowadzenie
@@ -42,13 +40,9 @@ library(R.utils)
 if (!requireNamespace("hms", quietly = TRUE)) {
   install.packages("hms")}
 library(hms)
-<<<<<<< HEAD
-install.packages("naniar")
-=======
 
 if (!requireNamespace("naniar", quietly = TRUE)) {
   install.packages("naniar")}
->>>>>>> b77b024a7eaeb81a6b5b09b06f6bf2e718ae252d
 library(naniar)
 
 if (!requireNamespace("ggmice", quietly = TRUE)) {
@@ -66,10 +60,6 @@ library(mitml)
 if (!requireNamespace("ggplot2", quietly = TRUE)) {
   install.packages("ggplot2")}
 library(ggplot2)
-<<<<<<< HEAD
-install.packages("R.utils")
-library(R.utils)
-=======
 
 if (!requireNamespace("readr", quietly = TRUE)) {
   install.packages("readr")}
@@ -90,7 +80,18 @@ library(dcmodify)
 if (!requireNamespace("errorlocate", quietly = TRUE)) {
   install.packages("errorlocate")}
 library(errorlocate)
->>>>>>> b77b024a7eaeb81a6b5b09b06f6bf2e718ae252d
+
+if (!requireNamespace("scales", quietly = TRUE)) {
+  install.packages("scales")}
+library(scales)
+
+if (!requireNamespace("lubridate", quietly = TRUE)) {
+  install.packages("lubridate")}
+library(lubridate)
+
+if (!requireNamespace("tidyverse", quietly = TRUE)) {
+  install.packages("tidyverse")}
+library(tidyverse)
 ```
 
 
@@ -140,4 +141,150 @@ reguly <- validator(DISTANCE >= 0,
 cf<- confront(LOTY2025, reguly, key="lot_id")
 summary(cf)
 plot(cf)
+```
+
+```{r}
+
+dane <- LOTY2025 |>
+  mutate(
+    data_lotu = make_date(YEAR, MONTH, DAY_OF_MONTH),
+    dzien_tygodnia = wday(data_lotu, label = TRUE, week_start = 1),
+    arr_delay_tmp = replace_na(ARR_DELAY, 0),
+    kategoria_opoznienia = factor(
+      case_when(
+        CANCELLED == 1 ~ "Anulowany",
+        arr_delay_tmp <= 0 ~ "Punktualny",
+        arr_delay_tmp <= 15 ~ "Lekkie (1-15 min)",
+        arr_delay_tmp <= 45 ~ "Umiarkowane (16-45 min)",
+        TRUE ~ "Krytyczne (>45 min)"
+      ),
+      levels = c(
+        "Punktualny",
+        "Lekkie (1-15 min)",
+        "Umiarkowane (16-45 min)",
+        "Krytyczne (>45 min)",
+        "Anulowany"
+      ),
+      ordered = TRUE
+    ),
+    dep_delay_scaled = scale(DEP_DELAY)[, 1],
+    arr_delay_scaled = scale(ARR_DELAY)[, 1],
+    distance_scaled = scale(DISTANCE)[, 1],
+    air_time_scaled = scale(AIR_TIME)[, 1]
+  )
+
+# --- 1A. OBLICZENIA: Statystyki hubów i udział kategorii ---
+dane_p1 <- dane |>
+  mutate(
+    hub_glowny = case_when(
+      ORIGIN %in% c("JFK", "ORD", "LAX") ~ ORIGIN,
+      DEST %in% c("JFK", "ORD", "LAX") ~ DEST,
+      TRUE ~ NA_character_
+    )
+  ) |>
+  filter(!is.na(hub_glowny))
+
+statystyki_huby <- dane_p1 |>
+  filter(CANCELLED == 0) |>
+  group_by(hub_glowny) |>
+  summarise(
+    liczba_lotow = n(),
+    srednia_arr_delay = mean(ARR_DELAY, na.rm = TRUE),
+    mediana_arr_delay = median(ARR_DELAY, na.rm = TRUE),
+    sd_arr_delay = sd(ARR_DELAY, na.rm = TRUE),
+    q25 = quantile(ARR_DELAY, 0.25, na.rm = TRUE),
+    q75 = quantile(ARR_DELAY, 0.75, na.rm = TRUE),
+    udzial_opoznionych_pow_15 = mean(ARR_DELAY > 15, na.rm = TRUE) * 100,
+    .groups = "drop"
+  )
+
+print(statystyki_huby)
+
+udzialy_kat <- dane_p1 |>
+  count(hub_glowny, kategoria_opoznienia, name = "liczba_lotow") |>
+  group_by(hub_glowny) |>
+  mutate(
+    udzial = liczba_lotow / sum(liczba_lotow),
+    etykieta = if_else(udzial >= 0.04, percent(udzial, accuracy = 0.1), "")
+  ) |>
+  ungroup()
+
+print(udzialy_kat)
+```
+
+```{r}
+
+# 1B. WYKRES: Rozkład opóźnień przylotów według hubów
+dane_p1_aktywne <- dane_p1 |> filter(CANCELLED == 0)
+
+ggplot(dane_p1_aktywne, aes(x = hub_glowny, y = ARR_DELAY, fill = hub_glowny)) +
+  geom_violin(alpha = 0.35, color = NA, trim = TRUE) +
+  geom_boxplot(width = 0.18, outlier.alpha = 0.08, outlier.size = 0.8, linewidth = 0.5) +
+  stat_summary(
+    fun = mean, geom = "point", shape = 23, size = 2.8,
+    fill = "white", color = "black"
+  ) +
+  coord_cartesian(ylim = c(-45, 120)) +
+  scale_fill_manual(
+    name = "Port lotniczy (hub)",
+    values = c("JFK" = "#1D4ED8", "ORD" = "#D97706", "LAX" = "#0D9488"),
+    labels = c(
+      "JFK" = "JFK — Nowy Jork",
+      "ORD" = "ORD — Chicago O'Hare",
+      "LAX" = "LAX — Los Angeles"
+    )
+  ) +
+  labs(
+    title = "Rozkład opóźnień przylotów w głównych hubach",
+    subtitle = "Gęstość (skrzypce), mediana i kwartyle (pudełko) oraz średnia (biały romb)",
+    x = "Hub lotniczy",
+    y = "Opóźnienie przylotu ARR_DELAY [min]",
+    caption = "Źródło: BTS TranStats (LOTY2025), loty nieanulowane; oś Y przycięta do [-45, 120] min."
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(
+    plot.title = element_text(face = "bold", size = 14),
+    plot.subtitle = element_text(color = "grey35", size = 10.5),
+    plot.caption = element_text(color = "grey45", hjust = 0),
+    legend.position = "top",
+    panel.grid.minor = element_blank()
+  )
+```
+
+```{r}
+
+# 1C. WYKRES: Skumulowany udział kategorii opóźnień (100%)
+ggplot(udzialy_kat, aes(x = hub_glowny, y = udzial, fill = kategoria_opoznienia)) +
+  geom_col(position = "fill", width = 0.62, color = "white", linewidth = 0.4) +
+  geom_text(
+    aes(label = etykieta),
+    position = position_fill(vjust = 0.5),
+    size = 3.3, fontface = "bold", color = "white"
+  ) +
+  scale_y_continuous(labels = percent_format()) +
+  scale_fill_manual(
+    name = "Kategoria opóźnienia",
+    values = c(
+      "Punktualny" = "#16A34A",
+      "Lekkie (1-15 min)" = "#84CC16",
+      "Umiarkowane (16-45 min)" = "#F59E0B",
+      "Krytyczne (>45 min)" = "#DC2626",
+      "Anulowany" = "#475569"
+    )
+  ) +
+  labs(
+    title = "Struktura kategorii opóźnień i anulowań według hubów",
+    subtitle = "Udział procentowy rejsów w każdej kategorii w obrębie danego portu lotniczego",
+    x = "Hub lotniczy",
+    y = "Udział procentowy rejsów",
+    caption = "Źródło: BTS TranStats (LOTY2025). Etykiety wyświetlono dla kategorii >= 4%."
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(
+    plot.title = element_text(face = "bold", size = 14),
+    plot.subtitle = element_text(color = "grey35", size = 10.5),
+    plot.caption = element_text(color = "grey45", hjust = 0),
+    legend.position = "right",
+    panel.grid.major.x = element_blank()
+  )
 ```
