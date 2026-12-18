@@ -33,8 +33,8 @@ if (!requireNamespace("dplyr", quietly = TRUE)) {
   install.packages("dplyr")}
 library(dplyr)
 
-if (!requireNamespace("R.utilis", quietly = TRUE)) {
-  install.packages("R.utilis")}
+if (!requireNamespace("R.utils", quietly = TRUE)) {
+  install.packages("R.utils")}
 library(R.utils)
 
 if (!requireNamespace("hms", quietly = TRUE)) {
@@ -287,4 +287,155 @@ ggplot(udzialy_kat, aes(x = hub_glowny, y = udzial, fill = kategoria_opoznienia)
     legend.position = "right",
     panel.grid.major.x = element_blank()
   )
+```
+
+```{r}
+install.packages("maps")
+
+# Pakiety i dane o współrzędnych lotnisk
+library(dplyr)
+library(ggplot2)
+library(readr)
+
+lotniska <- readr::read_csv(
+  "https://raw.githubusercontent.com/davidmegginson/ourairports-data/main/airports.csv",
+  show_col_types = FALSE
+) %>%
+  filter(
+    iso_country == "US",
+    !is.na(iata_code),
+    !is.na(latitude_deg),
+    !is.na(longitude_deg)
+  ) %>%
+  select(
+    kod = iata_code,
+    lon = longitude_deg,
+    lat = latitude_deg
+  ) %>%
+  distinct(kod, .keep_all = TRUE)
+
+# Wybór lotów rozpoczynających się w jednym z trzech hubów
+trasy <- dane %>%
+  filter(
+    ORIGIN %in% c("JFK", "LAX", "ORD"),
+    CANCELLED == 0,
+    !is.na(DEST)
+  ) %>%
+  group_by(ORIGIN, DEST) %>%
+  summarise(
+    liczba_lotow = n(),
+    .groups = "drop"
+  )
+
+# Dodanie współrzędnych lotnisk początkowych
+trasy <- trasy %>%
+  left_join(
+    lotniska,
+    by = c("ORIGIN" = "kod")
+  ) %>%
+  rename(
+    lon_start = lon,
+    lat_start = lat
+  )
+
+# Dodanie współrzędnych lotnisk docelowych
+trasy <- trasy %>%
+  left_join(
+    lotniska,
+    by = c("DEST" = "kod")
+  ) %>%
+  rename(
+    lon_koniec = lon,
+    lat_koniec = lat
+  ) %>%
+  filter(
+    !is.na(lon_start),
+    !is.na(lat_start),
+    !is.na(lon_koniec),
+    !is.na(lat_koniec),
+    lon_koniec >= -125,
+    lon_koniec <= -66,
+    lat_koniec >= 24,
+    lat_koniec <= 50
+  )
+
+# Współrzędne lotnisk na mapie
+punkty <- lotniska %>%
+  filter(
+    kod %in% unique(c(trasy$ORIGIN, trasy$DEST)),
+    lon >= -125,
+    lon <= -66,
+    lat >= 24,
+    lat <= 50
+  )
+
+# Mapa Stanów Zjednoczonych
+mapa_usa <- ggplot2::map_data("state")
+
+# Rysowanie mapy tras
+
+ggplot() +
+  geom_polygon(
+    data = mapa_usa,
+    aes(x = long, y = lat, group = group),
+    fill = "grey95",
+    color = "grey75",
+    linewidth = 0.3
+  ) +
+  geom_segment(
+    data = trasy,
+    aes(
+      x = lon_start,
+      y = lat_start,
+      xend = lon_koniec,
+      yend = lat_koniec,
+      color = ORIGIN,
+      linewidth = liczba_lotow
+    ),
+    alpha = 0.35
+  ) +
+  geom_point(
+    data = punkty,
+    aes(x = lon, y = lat),
+    color = "grey40",
+    size = 1.5
+  ) +
+  geom_point(
+    data = punkty %>% filter(kod %in% c("JFK", "LAX", "ORD")),
+    aes(x = lon, y = lat),
+    color = "red",
+    size = 3
+  ) +
+  geom_text(
+    data = punkty %>% filter(kod %in% c("JFK", "LAX", "ORD")),
+    aes(x = lon, y = lat, label = kod),
+    nudge_y = 0.8,
+    fontface = "bold",
+    size = 4
+  ) +
+  scale_color_manual(
+    values = c(
+      "JFK" = "#2563EB",
+      "LAX" = "#16A34A",
+      "ORD" = "#DC2626"
+    )
+  ) +
+  scale_linewidth(range = c(0.2, 1.8)) +
+  coord_map(
+    "albers",
+    lat0 = 39,
+    lat1 = 45,
+    xlim = c(-125, -66),
+    ylim = c(24, 50)
+  ) +
+  labs(
+    title = "Połączenia lotnicze z JFK, LAX i ORD",
+    subtitle = "Zrealizowane loty – styczeń 2025",
+    x = "Długość geograficzna",
+    y = "Szerokość geograficzna",
+    color = "Lotnisko początkowe",
+    linewidth = "Liczba lotów"
+  ) +
+  theme_minimal()
+
 ```
